@@ -1,0 +1,17 @@
+.gsc-count {
+	font-size: 0.85em;
+	color: #777;
+	margin-left: 2px;
+}
+
+.gsc-top-list {
+	margin: 0;
+	padding-left: 1.4em;
+}
+.gsc-top-item {
+	margin-bottom: 6px;
+}
+.gsc-top-empty {
+	color: #777;
+	font-size: 0.9em;
+}

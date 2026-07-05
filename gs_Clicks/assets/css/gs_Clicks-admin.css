@@ -1,0 +1,71 @@
+.gscc-admin-wrap { max-width: 900px; }
+
+.gscc-admin-wrap h3{ font-weight: 600; color:#006666}
+
+.gscc-tabs { margin: 16px 0; border-bottom: 1px solid #ddd; }
+.gscc-tabs a {
+	display: inline-block;
+	padding: 8px 14px;
+	text-decoration: none;
+	color: #444;
+	border-bottom: 2px solid transparent;
+}
+.gscc-tabs a{text-decoration: none!important;}
+.gscc-tabs a.active { border-bottom-color: #006666; color: #006666; font-weight: 600; }
+
+.gscc-flash { padding: 8px 12px; border-radius: 4px; }
+.gscc-flash-success { background: #eaf7ea; border: 1px solid #b7e0b7; color: #235; }
+
+.gscc-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.gscc-table th, .gscc-table td {
+	text-align: left;
+	padding: 8px 10px;
+	border-bottom: 1px solid #eee;
+}
+
+.gscc-btn-reset {
+	background: #fff;
+	border: 1px solid #d9534f;
+	color: #d9534f;
+	padding: 4px 10px;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.gscc-btn-reset:hover { background: #d9534f; color: #fff; }
+
+.gscc-btn-primary {
+	background: #27ae60;
+	border: none;
+	color: #fff;
+	padding: 8px 16px;
+	border-radius: 4px;
+	cursor: pointer;
+	margin-top: 10px;
+}
+
+.gscc-btn-primary:hover {
+	background: #229955;
+}
+
+.gscc-settings-form label { display: block; margin-bottom: 14px; }
+.gscc-settings-form input[type="number"] { display: block; margin-top: 4px; padding: 4px 6px; }
+.gscc-hint { color: #777; font-size: 0.85em; margin-top: -8px; }
+
+code {color:#483D8B;}
+
+pre {
+	background: #f5f5f5;
+	padding: 10px 12px;
+	border-radius: 4px;
+	overflow-x: auto;
+	cursor: pointer;
+	user-select: all;
+	color:navy;
+}
+pre:hover { background: #eee; }
+
+hr.style-one {
+	border: 0;
+	border-top: 1px dotted #8c8c8c;
+	border-bottom: 1px dotted #fff;
+}
