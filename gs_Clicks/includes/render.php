@@ -40,6 +40,28 @@ function GSCC_render_link($object_id, $url, $label = null, $args = array()) {
 }
 
 /**
+ * Template function for direct use in theme files:
+ *   <?php gs_click_link('ebook-pdf', '/files/ebook.pdf', 'Download PDF'); ?>
+ *   <?php gs_click_link('ebook-pdf', '/files/ebook.pdf', 'Download PDF', ['show_count' => true, 'count_format' => 'Downloads: %d']); ?>
+ */
+function gs_click_link($object_id, $url, $label = null, $args = array()) {
+	echo GSCC_render_link($object_id, $url, $label, $args);
+}
+
+/**
+ * Renders just the number (no link, no wrapping HTML) - the raw
+ * equivalent of GSCC_get_count(), formatted the same way show_count
+ * formats it on GSCC_render_link(). Backs the {gs-click-count}
+ * shortcode; in a theme file, GSCC_get_count() alone already does the
+ * job with no render function needed - see the Usage tab.
+ */
+function GSCC_render_count($object_id, $format = '%d') {
+	if (empty($object_id)) return '';
+	$format = ($format !== null && $format !== '') ? $format : '%d';
+	return GSCC_esc(sprintf($format, GSCC_get_count($object_id)));
+}
+
+/**
  * Remembers the URL/label for an ID so a "popular downloads" list can
  * later produce a real clickable link rather than just a bare ID.
  * Called automatically by GSCC_render_link() - both the shortcode and
@@ -119,6 +141,7 @@ function gs_click_top_list($limit = 5, $args = array()) {
  * Shortcode handler for use in page/post content:
  *   {gs-click id="ebook-pdf" url="/files/ebook.pdf" label="Download PDF"}
  *   {gs-click id="ebook-pdf" url="/files/ebook.pdf" label="Download PDF" show_count="1"}
+ *   {gs-click-count id="ebook-pdf"}
  *   {gs-click-top limit="5"}
  *
  * Hooked into GS's content output filter in gs_Clicks.php.
@@ -132,6 +155,19 @@ function GSCC_shortcode_filter($content) {
 				$limit = isset($attrs['limit']) ? (int)$attrs['limit'] : 5;
 				$args = array('show_count' => !isset($attrs['show_count']) || $attrs['show_count'] !== '0');
 				return GSCC_render_top_list($limit > 0 ? $limit : 5, $args);
+			},
+			$content
+		);
+	}
+
+	if (strpos($content, 'gs-click-count') !== false) {
+		$content = preg_replace_callback(
+			'/\{gs-click-count\s+([^}]*)\}/i',
+			function ($matches) {
+				$attrs = GSCC_parse_attrs($matches[1]);
+				if (empty($attrs['id'])) return '';
+				$format = isset($attrs['format']) ? $attrs['format'] : '%d';
+				return GSCC_render_count($attrs['id'], $format);
 			},
 			$content
 		);

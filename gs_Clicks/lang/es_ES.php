@@ -50,9 +50,22 @@ $i18n = [
 	'lang_Usage_Direct_Intro'    => 'No necesitas usar el shortcode ni la etiqueta de plantilla. Solo añade <code>data-gsc-id</code> a cualquier <code>&lt;a&gt;</code> o <code>&lt;button&gt;</code> que ya exista en el HTML de tu tema o página y se registrarán automáticamente los clics:',
 	'lang_Usage_Direct_Note'     => 'Es la mejor opción cuando ya controlas el HTML: botones con clases personalizadas, enlaces de descarga existentes o cualquier otro enlace.',
 
+	'lang_Usage_Count_Head'      => 'Solo el contador, sin enlace',
+	'lang_Usage_Count_Intro'     => '¿Ya tienes un enlace (como el de arriba) y solo quieres mostrar su contador en otra parte de la página - un pie de foto, una insignia, una frase - sin otro enlace al lado?',
+	'lang_Usage_Count_Shortcode_Body' => 'En el contenido de una página o entrada:',
+	'lang_Usage_Count_Format_Body'    => 'Personaliza el número con format (%d se sustituirá por el número):',
+	'lang_Usage_Count_Template_Body'  => 'En los archivos del tema, <code>GSCC_get_count($object_id)</code> por sí solo devuelve el número tal cual - solo tienes que mostrarlo con echo donde lo necesites:',
+
 	'lang_Usage_Top_Head'        => 'Lista de descargas más populares',
 	'lang_Usage_Top_Intro'       => 'Muestra una lista ordenada de los enlaces con más clics, incluyendo enlaces funcionales, siempre que cada uno se haya mostrado al menos una vez mediante el shortcode o la etiqueta de plantilla (así es como el plugin recuerda su URL y su texto). Los IDs registrados únicamente mediante <code>data-gsc-id</code> aparecerán solo con su ID, ya que el plugin nunca llegó a conocer su URL.',
 	'lang_Top_Empty'             => 'Aún no hay clics.',
+
+	'lang_Usage_Raw_Head'        => 'Varias descargas en markup personalizado (PHP)',
+	'lang_Usage_Raw_Intro'       => 'Para toda una página de elementos a la vez - una cuadrícula de tarjetas, una lista popular con diseño propio - recorre en bucle las mismas funciones de datos en lugar de llamarlas una a una:',
+	'lang_Usage_Raw_Count_Body'  => '<code>GSCC_get_count($object_id)</code> en un bucle sobre tus propias tarjetas:',
+	'lang_Usage_Raw_Top_Body'    => '<code>GSCC_get_top($limit)</code> devuelve los mismos datos ordenados que la lista de descargas más populares, como un array simple, para que puedas maquetarlos como quieras:',
+	'lang_Usage_Raw_Return_Note' => '<code>GSCC_render_link()</code> y <code>GSCC_render_top_list()</code> devuelven una cadena de texto en lugar de imprimirla directamente - por eso existen <code>gs_click_link()</code> y <code>gs_click_top_list()</code>, para ahorrarte tener que envolver cada llamada en <code>echo</code>.',
+	'lang_Usage_Raw_Metadata_Note' => 'Solo los IDs mostrados al menos una vez mediante el shortcode o la etiqueta de plantilla tienen una URL/texto guardados, así que <code>GSCC_get_top()</code> devuelve <code>url</code>/<code>label</code> nulos para cualquier ID registrado únicamente mediante un atributo <code>data-gsc-id</code> directo o consultado solo con <code>GSCC_get_count()</code> - gestiona ese caso igual que hace la lista de descargas más populares arriba.',
 
 	'lang_Usage_Cards_Head'      => 'Contadores por elemento en un diseño de tarjetas',
 	'lang_Usage_Cards_Intro'     => 'Si tienes una página de tarjetas (galerías, listados de plugins, etc.) generadas con JavaScript, añade un contenedor junto al título o botón de cada elemento y rellena todos los contadores de una sola vez cuando las tarjetas ya existan:',

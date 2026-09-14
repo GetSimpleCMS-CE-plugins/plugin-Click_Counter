@@ -1,13 +1,11 @@
-<?php
+<?php if (!defined('IN_GS')) die('Direct access not allowed.');
 
-if (!defined('IN_GS')) die('Direct access not allowed.');
 /*
 Plugin Name: GS Click Counter
 Description: Track clicks on any link or button - shortcode, template tag, or a plain data attribute, no login required.
-Version: 1.0
+Version: 1.1
 Author: risingisland
 Author URI: https://ko-fi.com/ericmontgomery
-Requires: 3.3
 */
 
 define('GSCC_SLUG', basename(__FILE__, '.php'));
@@ -74,9 +72,9 @@ i18n_merge(GSCC_SLUG) || i18n_merge(GSCC_SLUG, 'en_US');
 register_plugin(
 	GSCC_SLUG,
 	i18n_r(GSCC_SLUG . '/lang_Menu_Title'),
-	'1.0',
-	'Eric',
-	'',
+	'1.1',
+	'risingisland',
+	'https://ko-fi.com/ericmontgomery',
 	i18n_r(GSCC_SLUG . '/lang_Description'),
 	'pages',
 	'GSCC_admin_page'
@@ -277,7 +275,18 @@ function GSCC_admin_page() {
 			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Direct_Head')); ?></h2>
 			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Direct_Intro')); ?></p>
 			<pre>&lt;a href="/files/ebook.pdf" data-gsc-id="ebook-pdf"&gt;Download PDF&lt;/a&gt;</pre>
-			<p class="gscc-hint"><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Direct_Note')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Direct_Note')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Count_Template_Body')); ?></p>
+			<pre>Downloads: &lt;?php echo GSCC_get_count('ebook-pdf'); ?&gt;</pre>
+			
+			<br><hr class="style-one"><br>
+
+			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Count_Head')); ?></h2>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Count_Intro')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Count_Shortcode_Body')); ?></p>
+			<pre>{gs-click-count id="ebook-pdf"}</pre>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Count_Format_Body')); ?></p>
+			<pre>{gs-click-count id="ebook-pdf" format="Downloads: %d"}</pre>
 			
 			<br><hr class="style-one"><br>
 
@@ -288,12 +297,38 @@ function GSCC_admin_page() {
 			
 			<br><hr class="style-one"><br>
 
+			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Head')); ?></h2>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Intro')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Count_Body')); ?></p>
+			<pre>&lt;?php foreach ($downloads as $d): ?&gt;
+	&lt;div class="card"&gt;
+		&lt;h5&gt;&lt;?php echo GSCC_esc($d['title']); ?&gt;&lt;/h5&gt;
+		&lt;a href="&lt;?php echo GSCC_esc($d['url']); ?&gt;" data-gsc-id="&lt;?php echo GSCC_esc($d['id']); ?&gt;"&gt;Download&lt;/a&gt;
+		&lt;small&gt;Downloads: &lt;?php echo GSCC_get_count($d['id']); ?&gt;&lt;/small&gt;
+	&lt;/div&gt;
+&lt;?php endforeach; ?&gt;</pre>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Top_Body')); ?></p>
+			<pre>&lt;?php foreach (GSCC_get_top(5) as $row): ?&gt;
+	&lt;li&gt;
+		&lt;?php if ($row['url']): ?&gt;
+			&lt;a href="&lt;?php echo GSCC_esc($row['url']); ?&gt;"&gt;&lt;?php echo GSCC_esc($row['label']); ?&gt;&lt;/a&gt;
+		&lt;?php else: ?&gt;
+			&lt;?php echo GSCC_esc($row['object_id']); ?&gt;
+		&lt;?php endif; ?&gt;
+		- &lt;?php echo (int)$row['total']; ?&gt; downloads
+	&lt;/li&gt;
+&lt;?php endforeach; ?&gt;</pre>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Return_Note')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Raw_Metadata_Note')); ?></p>
+			
+			<br><hr class="style-one"><br>
+
 			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_JS_Head')); ?></h2>
 			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_JS_Intro')); ?></p>
 			<pre>const cardHTML = `&lt;a href="${url}" class="btn btn-primary" data-gsc-id="${id.toLowerCase()}"&gt;Download&lt;/a&gt;`;
 // ...insert cardHTML into the page...
 GSClicks.init();</pre>
-			<p class="gscc-hint"><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_JS_Note')); ?></p>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_JS_Note')); ?></p>
 			
 			<br><hr class="style-one"><br>
 
@@ -314,16 +349,7 @@ GSClicks.getCounts(items.map(i =&gt; i.id)).then(function (counts) {
 		el.textContent = 'Downloads: ' + (counts[id] || 0);
 	});
 });</pre>
-			<p class="gscc-hint"><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Cards_Note')); ?></p>
-			
-			<br><hr class="style-one"><br>
-
-			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_References_Head')); ?></h2>
-			<ul>
-				<li><a href="https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-Creation" target="_blank" rel="noopener">Plugin Creation</a></li>
-				<li><a href="https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-Hooks-&-Filters" target="_blank" rel="noopener">Plugin Hooks &amp; Filters</a></li>
-				<li><a href="https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-functions" target="_blank" rel="noopener">Plugin functions</a></li>
-			</ul>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Cards_Note')); ?></p>
 
 			<script>
 			(function () {

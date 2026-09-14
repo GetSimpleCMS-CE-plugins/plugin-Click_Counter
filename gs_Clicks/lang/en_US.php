@@ -50,9 +50,22 @@ $i18n = [
 	'lang_Usage_Direct_Intro'    => "You don't need the shortcode or template tag at all - add data-gsc-id to any existing <a> or <button> already in your theme or page HTML, and it's tracked automatically:",
 	'lang_Usage_Direct_Note'     => 'This is how you track links you already have full control over the markup for - buttons with custom classes, existing download links, anything.',
 
+	'lang_Usage_Count_Head'      => 'Just the count, no link',
+	'lang_Usage_Count_Intro'     => "Already have a link (like the one above) and just want to show its count somewhere else on the page - a caption, a badge, a sentence - without another link next to it?",
+	'lang_Usage_Count_Shortcode_Body' => 'In page or post content:',
+	'lang_Usage_Count_Format_Body'    => 'Customize the number with format (%d is replaced with the number):',
+	'lang_Usage_Count_Template_Body'  => "In theme files, GSCC_get_count(\$object_id) alone returns the plain number - just echo it inline wherever it's needed:",
+
 	'lang_Usage_Top_Head'        => 'Popular downloads list',
 	'lang_Usage_Top_Intro'       => 'Shows a ranked list of the most-clicked links, with working hyperlinks - as long as each one was rendered at least once through the shortcode or template tag (that\'s what lets the plugin remember its URL and label). IDs tracked only via a bare data-gsc-id attribute show up by ID only, since the plugin never saw their URL.',
 	'lang_Top_Empty'             => 'No clicks yet.',
+
+	'lang_Usage_Raw_Head'        => 'Multiple downloads in custom markup (PHP)',
+	'lang_Usage_Raw_Intro'       => "For a whole page of items at once - a card grid, a custom-styled popular list - loop over the same data functions instead of calling them one at a time:",
+	'lang_Usage_Raw_Count_Body'  => 'GSCC_get_count($object_id) in a loop over your own cards:',
+	'lang_Usage_Raw_Top_Body'    => 'GSCC_get_top($limit) returns the same ranked data as the popular-downloads list, as a plain array, so you can lay it out however you like:',
+	'lang_Usage_Raw_Return_Note' => "GSCC_render_link() and GSCC_render_top_list() return a string rather than printing it - that's why gs_click_link() and gs_click_top_list() exist, to save you wrapping every call in echo yourself.",
+	'lang_Usage_Raw_Metadata_Note' => "Only IDs rendered at least once through the shortcode or template tag have a saved URL/label, so GSCC_get_top() returns null url/label for anything tracked solely via a bare data-gsc-id attribute or looked up only with GSCC_get_count() - handle that case the same way the popular-downloads list does above.",
 
 	'lang_Usage_Cards_Head'      => 'Per-item counts in a card layout',
 	'lang_Usage_Cards_Intro'     => "For a page of item cards (galleries, plugin listings, etc.) built in JS, add a placeholder next to each item's title or button, then fill in the real counts in one batch request once all cards exist:",
