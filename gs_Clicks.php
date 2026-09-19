@@ -332,6 +332,29 @@ GSClicks.init();</pre>
 			
 			<br><hr class="style-one"><br>
 
+			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Attach_Head')); ?></h2>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Attach_Intro')); ?></p>
+			<pre>document.addEventListener('DOMContentLoaded', function () {
+	var ids = {
+		'1': 'product-apple',
+		'2': 'product-orange',
+		'3': 'product-banana'
+	};
+
+	document.querySelectorAll('.item').forEach(function (item) {
+		var link = item.querySelector('.item-link');
+		var id = ids[item.dataset.item];
+		if (link &amp;&amp; id) {
+			link.setAttribute('data-gsc-id', id);
+		}
+	});
+
+	GSClicks.init();
+});</pre>
+			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Attach_Note')); ?></p>
+			
+			<br><hr class="style-one"><br>
+
 			<h2><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Cards_Head')); ?></h2>
 			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Cards_Intro')); ?></p>
 			<pre>const cardHTML = `

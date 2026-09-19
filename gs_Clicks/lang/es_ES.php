@@ -75,6 +75,10 @@ $i18n = [
 	'lang_Usage_JS_Intro'        => 'Se utiliza el mismo atributo <code>data-gsc-id</code>, pero añadido al HTML generado con JavaScript. Después de insertar nuevos elementos en la página, llama a <code>GSClicks.init()</code> para inicializar los que aún no se hayan registrado:',
 	'lang_Usage_JS_Note'         => '<code>init()</code> puede llamarse tantas veces como quieras; los elementos ya inicializados se omiten automáticamente. Usa <code>GSClicks.getCounts(ids)</code> para obtener contadores en tiempo real o <code>GSClicks.getTop(limit)</code> para generar una lista de las descargas más populares dentro de tu propio HTML, en lugar de <code>show_count</code> o del shortcode <code>{gs-click-top}</code>.',
 
+	'lang_Usage_Attach_Head'     => 'Añadir data-gsc-id a enlaces que no puedes editar',
+	'lang_Usage_Attach_Intro'    => 'Si un enlace lo genera otro plugin o tema y no puedes añadir data-gsc-id a su HTML, asigna el atributo desde tu propio script cuando la página ya se haya cargado. El siguiente ejemplo localiza cada elemento de la página, busca su ID y asigna data-gsc-id al enlace de ese elemento:',
+	'lang_Usage_Attach_Note'     => 'La llamada a GSClicks.init() es obligatoria. El plugin registra sus eventos de clic cuando termina de cargarse la página, antes de que tu script haya añadido los atributos, así que no los detectará hasta que le pidas que vuelva a buscarlos. Tu script debe ejecutarse después de que se cargue gs_Clicks.js (por ejemplo, en el pie del tema) para que GSClicks exista.',
+
 	'lang_Usage_References_Head' => 'Referencia',
 	'lang_Usage_Click_To_Select' => 'Haz clic para seleccionar',
 
