@@ -2,29 +2,29 @@
 /**
  * GS Click Counter - Click tracking handler
  *
- * Hooked via 'index-pretemplate' (see gs_Clicks.php), same confirmed
- * front-end interception pattern used by GS Ratings and Form Builder Pro.
- *
- * The front-end JS prefers navigator.sendBeacon() for the click ping,
- * since a normal fetch() can get cut off when the browser immediately
- * navigates away to the actual download/link URL. sendBeacon sends its
- * body as text/plain rather than form-urlencoded, so PHP won't auto-fill
- * $_POST for it - this handler reads the raw request body itself as a
- * fallback to cover that case.
+ * Hooked via 'index-pretemplate' (see gs_Clicks.php).
  */
 
 if (!defined('IN_GS')) die('Direct access not allowed.');
 
+function GSCC_is_valid_id($id) {
+	return (bool)preg_match('/^[a-zA-Z0-9_\-\.]{1,128}$/', $id);
+}
+
+function GSCC_is_valid_token($token) {
+	return (bool)preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $token);
+}
+
 function GSCC_handle_ajax() {
 	$data = $_POST;
-	$action = isset($_REQUEST['gscc_action']) ? $_REQUEST['gscc_action'] : null;
+	$action = isset($_REQUEST['gscc_action']) ? (string)$_REQUEST['gscc_action'] : null;
 
 	if (!$action) {
 		$body = file_get_contents('php://input');
 		if ($body) {
 			parse_str($body, $parsed);
 			if (!empty($parsed['gscc_action'])) {
-				$action = $parsed['gscc_action'];
+				$action = (string)$parsed['gscc_action'];
 				$data = $parsed;
 			}
 		}
@@ -32,9 +32,14 @@ function GSCC_handle_ajax() {
 
 	if (!$action) return;
 
-	header('Content-Type: application/json');
+	header('Content-Type: application/json; charset=utf-8');
 
 	if ($action === 'click') {
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+			http_response_code(405);
+			echo json_encode(array('error' => 'method_not_allowed'));
+			exit;
+		}
 		GSCC_ajax_click($data);
 	} elseif ($action === 'counts') {
 		GSCC_ajax_counts();
@@ -51,14 +56,14 @@ function GSCC_ajax_click($data) {
 	$objectId = isset($data['object_id']) ? trim($data['object_id']) : '';
 	$clientToken = isset($data['client_token']) ? trim($data['client_token']) : '';
 
-	if ($objectId === '' || $clientToken === '') {
+	if (!GSCC_is_valid_id($objectId) || !GSCC_is_valid_token($clientToken)) {
 		http_response_code(400);
 		echo json_encode(array('error' => 'invalid_input'));
 		return;
 	}
 
 	$settings = GSCC_get_settings();
-	$dedupeSeconds = $settings['dedupe_minutes'] * 60;
+	$dedupeSeconds = max(0, (int)$settings['dedupe_minutes']) * 60;
 	$now = time();
 	$db = GSCC_get_db();
 	$ipHash = GSCC_get_ip_hash();
@@ -90,29 +95,32 @@ function GSCC_ajax_click($data) {
 }
 
 /**
- * Read-only batch count lookup for custom front-end displays - e.g.
- * showing a live count next to a JS-rendered link without needing any
- * server-rendered markup.
+ * Read-only batch count lookup for custom front-end displays.
  */
 function GSCC_ajax_counts() {
-	$idsRaw = isset($_REQUEST['ids']) ? $_REQUEST['ids'] : '';
+	$idsRaw = isset($_REQUEST['ids']) ? (string)$_REQUEST['ids'] : '';
 	$ids = array_filter(array_map('trim', explode(',', $idsRaw)));
+
+	// Limit batch lookup to 50 items per request
+	$ids = array_slice($ids, 0, 50);
 
 	$counts = array();
 	foreach ($ids as $id) {
-		$counts[$id] = GSCC_get_count($id);
+		if (GSCC_is_valid_id($id)) {
+			$counts[$id] = GSCC_get_count($id);
+		}
 	}
 
 	echo json_encode(array('ok' => true, 'counts' => $counts));
 }
 
 /**
- * Ranked "popular downloads" data for JS-rendered pages - same data as
- * GSCC_get_top(), just over the wire for content built client-side.
+ * Ranked "popular downloads" data for JS-rendered pages.
  */
 function GSCC_ajax_top() {
 	$limit = isset($_REQUEST['limit']) ? (int)$_REQUEST['limit'] : 5;
-	$rows = GSCC_get_top($limit > 0 ? $limit : 5);
+	$limit = max(1, min(50, $limit));
+	$rows = GSCC_get_top($limit);
 
 	echo json_encode(array('ok' => true, 'top' => array_map(function ($row) {
 		return array(

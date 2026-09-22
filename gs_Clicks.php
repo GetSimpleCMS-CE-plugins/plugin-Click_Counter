@@ -3,7 +3,7 @@
 /*
 Plugin Name: GS Click Counter
 Description: Track clicks on any link or button - shortcode, template tag, or a plain data attribute, no login required.
-Version: 1.1
+Version: 1.2
 Author: risingisland
 Author URI: https://ko-fi.com/ericmontgomery
 */
@@ -72,7 +72,7 @@ i18n_merge(GSCC_SLUG) || i18n_merge(GSCC_SLUG, 'en_US');
 register_plugin(
 	GSCC_SLUG,
 	i18n_r(GSCC_SLUG . '/lang_Menu_Title'),
-	'1.1',
+	'1.2',
 	'risingisland',
 	'https://ko-fi.com/ericmontgomery',
 	i18n_r(GSCC_SLUG . '/lang_Description'),
@@ -105,7 +105,34 @@ if (isset($_GET['id']) && $_GET['id'] === GSCC_SLUG) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// ADMIN PAGE  (rendered inside GS chrome by GS itself via register_plugin)
+// CSRF HELPERS
+// ─────────────────────────────────────────────────────────────────────────
+
+function GSCC_get_csrf_token() {
+	if (session_status() === PHP_SESSION_NONE) {
+		@session_start();
+	}
+	if (empty($_SESSION['gscc_csrf_token'])) {
+		$_SESSION['gscc_csrf_token'] = function_exists('random_bytes') 
+			? bin2hex(random_bytes(32)) 
+			: sha1(uniqid(mt_rand(), true));
+	}
+	return $_SESSION['gscc_csrf_token'];
+}
+
+function GSCC_verify_csrf_token($token) {
+	if (empty($token)) return false;
+	if (session_status() === PHP_SESSION_NONE) {
+		@session_start();
+	}
+	if (!empty($_SESSION['gscc_csrf_token']) && hash_equals($_SESSION['gscc_csrf_token'], $token)) {
+		return true;
+	}
+	return false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// ADMIN PAGE
 // ─────────────────────────────────────────────────────────────────────────
 
 if (!function_exists('checked')) {
@@ -120,10 +147,15 @@ function GSCC_admin_page() {
 	$tab = isset($_GET['tab']) ? $_GET['tab'] : 'links';
 	$msg = '';
 
-	// POST actions handled inline, in the same response 
-	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gscc_nonce'])) {
+	// POST actions handled inline with CSRF check
+	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+		$nonce = isset($_POST['gscc_nonce']) ? $_POST['gscc_nonce'] : '';
+		if (!GSCC_verify_csrf_token($nonce)) {
+			die('Security check failed: invalid CSRF token.');
+		}
+
 		if (isset($_POST['gscc_save_settings'])) {
-			GSCC_save_setting('dedupe_minutes', max(0, (int)$_POST['dedupe_minutes']));
+			GSCC_save_setting('dedupe_minutes', max(0, min(525600, (int)$_POST['dedupe_minutes'])));
 			$msg = 'saved';
 		}
 
@@ -140,8 +172,9 @@ function GSCC_admin_page() {
 		}
 	}
 
+	$csrfToken = GSCC_get_csrf_token();
 	$settings = GSCC_get_settings();
-	GSCC_get_salt(); // ensure a salt exists yet this request, so the timestamp below is never empty on first visit
+	GSCC_get_salt();
 	?>
 
 	<div class="gscc-admin-wrap">
@@ -159,9 +192,9 @@ function GSCC_admin_page() {
 		<?php endif; ?>
 
 		<div class="gscc-tabs">
-			<a href="?id=<?php echo GSCC_SLUG; ?>&tab=links" class="<?php echo $tab === 'links' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 16 16"><path d="M0 0h16v16H0z" fill="none"/><g fill="currentColor"><path d="M6.939 5.01c.57.044 1.122.216 1.619.503c.496.286.924.678 1.257 1.148l-1.63 1.157a2 2 0 0 0-.625-.573a1.8 1.8 0 0 0-1.564-.12c-.255.101-.49.26-.69.469l-1.75 1.848c-.355.391-.56.924-.555 1.486c.005.564.22 1.094.584 1.478c.362.383.841.59 1.33.594a1.85 1.85 0 0 0 1.333-.562l.308-.325a1 1 0 0 1 1.452 1.375l-.315.332l-.012.013A3.85 3.85 0 0 1 4.896 15a3.86 3.86 0 0 1-2.763-1.218A4.18 4.18 0 0 1 1 10.943a4.18 4.18 0 0 1 1.085-2.857l.012-.013l1.758-1.855a3.9 3.9 0 0 1 1.408-.953a3.8 3.8 0 0 1 1.676-.254"/><path d="M11.105 1a3.86 3.86 0 0 1 2.762 1.218A4.18 4.18 0 0 1 15 5.057a4.18 4.18 0 0 1-1.085 2.858l-.012.013l-1.758 1.854a3.9 3.9 0 0 1-1.408.953a3.8 3.8 0 0 1-3.295-.247a4 4 0 0 1-1.257-1.15l1.63-1.156c.17.24.386.434.626.573a1.79 1.79 0 0 0 1.563.12c.255-.1.49-.26.69-.469l1.751-1.847c.355-.391.56-.924.555-1.486a2.18 2.18 0 0 0-.584-1.48A1.86 1.86 0 0 0 11.086 3a1.85 1.85 0 0 0-1.334.564l-.313.328a1 1 0 0 1-1.447-1.38l.319-.334l.01-.01A3.85 3.85 0 0 1 11.104 1"/></g></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Links')); ?></a>
-			<a href="?id=<?php echo GSCC_SLUG; ?>&tab=settings" class="<?php echo $tab === 'settings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="m21.16 7.86-1-1.73a1.997 1.997 0 0 0-2.73-.73l-.53.31c-.58-.46-1.22-.83-1.9-1.11V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v.6c-.67.28-1.31.66-1.9 1.11l-.53-.31c-.96-.55-2.18-.22-2.73.73l-1 1.73c-.55.96-.22 2.18.73 2.73l.5.29c-.05.37-.08.74-.08 1.11s.03.74.08 1.11l-.5.29c-.96.55-1.28 1.78-.73 2.73l1 1.73c.55.95 1.78 1.28 2.73.73l.53-.31c.58.46 1.22.83 1.9 1.11v.6c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-.6a8.7 8.7 0 0 0 1.9-1.11l.53.31c.96.55 2.18.22 2.73-.73l1-1.73c.55-.96.22-2.18-.73-2.73l-.5-.29c.05-.37.08-.74.08-1.11s-.03-.74-.08-1.11l.5-.29c.96-.55 1.28-1.78.73-2.73M12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4"/></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Settings')); ?></a>
-			<a href="?id=<?php echo GSCC_SLUG; ?>&tab=usage" class="<?php echo $tab === 'usage' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="M12.838 17.638q.362-.363.362-.888t-.362-.888-.888-.362-.887.363-.363.887.363.888.887.362.888-.363M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m.1-14.3q.625 0 1.088.4t.462 1q0 .55-.337.975t-.763.8q-.575.5-1.012 1.1t-.438 1.35q0 .35.263.588t.612.237q.375 0 .638-.25t.337-.625q.1-.525.45-.937t.75-.788q.575-.55.988-1.2t.412-1.45q0-1.275-1.037-2.087T12.1 6q-.95 0-1.812.4T8.975 7.625q-.175.3-.112.638t.337.512q.35.2.725.125t.625-.425q.275-.375.688-.575t.862-.2"/></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Usage')); ?></a>
+			<a href="load.php?id=<?php echo GSCC_SLUG; ?>&tab=links" class="<?php echo $tab === 'links' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 16 16"><path d="M0 0h16v16H0z" fill="none"/><g fill="currentColor"><path d="M6.939 5.01c.57.044 1.122.216 1.619.503c.496.286.924.678 1.257 1.148l-1.63 1.157a2 2 0 0 0-.625-.573a1.8 1.8 0 0 0-1.564-.12c-.255.101-.49.26-.69.469l-1.75 1.848c-.355.391-.56.924-.555 1.486c.005.564.22 1.094.584 1.478c.362.383.841.59 1.33.594a1.85 1.85 0 0 0 1.333-.562l.308-.325a1 1 0 0 1 1.452 1.375l-.315.332l-.012.013A3.85 3.85 0 0 1 4.896 15a3.86 3.86 0 0 1-2.763-1.218A4.18 4.18 0 0 1 1 10.943a4.18 4.18 0 0 1 1.085-2.857l.012-.013l1.758-1.855a3.9 3.9 0 0 1 1.408-.953a3.8 3.8 0 0 1 1.676-.254"/><path d="M11.105 1a3.86 3.86 0 0 1 2.762 1.218A4.18 4.18 0 0 1 15 5.057a4.18 4.18 0 0 1-1.085 2.858l-.012.013l-1.758 1.854a3.9 3.9 0 0 1-1.408.953a3.8 3.8 0 0 1-3.295-.247a4 4 0 0 1-1.257-1.15l1.63-1.156c.17.24.386.434.626.573a1.79 1.79 0 0 0 1.563.12c.255-.1.49-.26.69-.469l1.751-1.847c.355-.391.56-.924.555-1.486a2.18 2.18 0 0 0-.584-1.48A1.86 1.86 0 0 0 11.086 3a1.85 1.85 0 0 0-1.334.564l-.313.328a1 1 0 0 1-1.447-1.38l.319-.334l.01-.01A3.85 3.85 0 0 1 11.104 1"/></g></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Links')); ?></a>
+			<a href="load.php?id=<?php echo GSCC_SLUG; ?>&tab=settings" class="<?php echo $tab === 'settings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="m21.16 7.86-1-1.73a1.997 1.997 0 0 0-2.73-.73l-.53.31c-.58-.46-1.22-.83-1.9-1.11V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v.6c-.67.28-1.31.66-1.9 1.11l-.53-.31c-.96-.55-2.18-.22-2.73.73l-1 1.73c-.55.96-.22 2.18.73 2.73l.5.29c-.05.37-.08.74-.08 1.11s.03.74.08 1.11l-.5.29c-.96.55-1.28 1.78-.73 2.73l1 1.73c.55.95 1.78 1.28 2.73.73l.53-.31c.58.46 1.22.83 1.9 1.11v.6c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-.6a8.7 8.7 0 0 0 1.9-1.11l.53.31c.96.55 2.18.22 2.73-.73l1-1.73c.55-.96.22-2.18-.73-2.73l-.5-.29c.05-.37.08-.74.08-1.11s-.03-.74-.08-1.11l.5-.29c.96-.55 1.28-1.78.73-2.73M12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4"/></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Settings')); ?></a>
+			<a href="load.php?id=<?php echo GSCC_SLUG; ?>&tab=usage" class="<?php echo $tab === 'usage' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="M12.838 17.638q.362-.363.362-.888t-.362-.888-.888-.362-.887.363-.363.887.363.888.887.362.888-.363M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m.1-14.3q.625 0 1.088.4t.462 1q0 .55-.337.975t-.763.8q-.575.5-1.012 1.1t-.438 1.35q0 .35.263.588t.612.237q.375 0 .638-.25t.337-.625q.1-.525.45-.937t.75-.788q.575-.55.988-1.2t.412-1.45q0-1.275-1.037-2.087T12.1 6q-.95 0-1.812.4T8.975 7.625q-.175.3-.112.638t.337.512q.35.2.725.125t.625-.425q.275-.375.688-.575t.862-.2"/></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Tab_Usage')); ?></a>
 		</div>
 
 		<div class="gscc-tab-content">
@@ -196,8 +229,8 @@ function GSCC_admin_page() {
 						<td><?php echo (int)$row['total']; ?></td>
 						<td><?php echo GSCC_esc(date('Y-m-d H:i', (int)$row['last_click'])); ?></td>
 						<td>
-							<form method="post" action="?id=<?php echo GSCC_SLUG; ?>&tab=links" onsubmit="return confirm('<?php echo esc_js_string(i18n_r(GSCC_SLUG . '/lang_Reset_Confirm')); ?>');">
-								<input type="hidden" name="gscc_nonce" value="1">
+							<form method="post" action="load.php?id=<?php echo GSCC_SLUG; ?>&tab=links" onsubmit="return confirm('<?php echo esc_js_string(i18n_r(GSCC_SLUG . '/lang_Reset_Confirm')); ?>');">
+								<input type="hidden" name="gscc_nonce" value="<?php echo GSCC_esc($csrfToken); ?>">
 								<input type="hidden" name="object_id" value="<?php echo GSCC_esc($row['object_id']); ?>">
 								<button type="submit" name="gscc_reset_object" class="gscc-btn-reset"><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Reset')); ?></button>
 							</form>
@@ -210,8 +243,8 @@ function GSCC_admin_page() {
 
 		<?php elseif ($tab === 'settings'): ?>
 
-			<form method="post" action="?id=<?php echo GSCC_SLUG; ?>&tab=settings" class="gscc-settings-form">
-				<input type="hidden" name="gscc_nonce" value="1">
+			<form method="post" action="load.php?id=<?php echo GSCC_SLUG; ?>&tab=settings" class="gscc-settings-form">
+				<input type="hidden" name="gscc_nonce" value="<?php echo GSCC_esc($csrfToken); ?>">
 
 				<label>
 					<svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"></path><path fill="#006666" d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"></path></svg> <?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Dedupe_Label')); ?>
@@ -229,8 +262,8 @@ function GSCC_admin_page() {
 			<?php if (!empty($settings['ip_salt_updated_at'])): ?>
 				<p class="gscc-hint"><?php echo GSCC_esc(sprintf(i18n_r(GSCC_SLUG . '/lang_Salt_Last_Updated'), date('Y-m-d H:i', (int)$settings['ip_salt_updated_at']))); ?></p>
 			<?php endif; ?>
-			<form method="post" action="?id=<?php echo GSCC_SLUG; ?>&tab=settings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r(GSCC_SLUG . '/lang_Salt_Regenerate_Confirm')); ?>');">
-				<input type="hidden" name="gscc_nonce" value="1">
+			<form method="post" action="load.php?id=<?php echo GSCC_SLUG; ?>&tab=settings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r(GSCC_SLUG . '/lang_Salt_Regenerate_Confirm')); ?>');">
+				<input type="hidden" name="gscc_nonce" value="<?php echo GSCC_esc($csrfToken); ?>">
 				<button type="submit" name="gscc_regenerate_salt" class="gscc-btn-reset"><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Salt_Regenerate')); ?></button>
 			</form>
 
@@ -336,9 +369,9 @@ GSClicks.init();</pre>
 			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Attach_Intro')); ?></p>
 			<pre>document.addEventListener('DOMContentLoaded', function () {
 	var ids = {
-		'1': 'product-apple',
-		'2': 'product-orange',
-		'3': 'product-banana'
+		'7': 'plugin-image-editor',
+		'8': 'plugin-page-gallery',
+		'9': 'module-custom-links'
 	};
 
 	document.querySelectorAll('.item').forEach(function (item) {
@@ -349,6 +382,8 @@ GSClicks.init();</pre>
 		}
 	});
 
+	// gs_Clicks.js already ran its own init() before the attributes existed,
+	// so scan again to bind the links that just received one.
 	GSClicks.init();
 });</pre>
 			<p><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Usage_Attach_Note')); ?></p>
