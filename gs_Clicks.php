@@ -3,7 +3,7 @@
 /*
 Plugin Name: GS Click Counter
 Description: Track clicks on any link or button - shortcode, template tag, or a plain data attribute, no login required.
-Version: 1.2
+Version: 1.3
 Author: risingisland
 Author URI: https://ko-fi.com/ericmontgomery
 */
@@ -72,7 +72,7 @@ i18n_merge(GSCC_SLUG) || i18n_merge(GSCC_SLUG, 'en_US');
 register_plugin(
 	GSCC_SLUG,
 	i18n_r(GSCC_SLUG . '/lang_Menu_Title'),
-	'1.2',
+	'1.3',
 	'risingisland',
 	'https://ko-fi.com/ericmontgomery',
 	i18n_r(GSCC_SLUG . '/lang_Description'),
@@ -216,18 +216,36 @@ function GSCC_admin_page() {
 			<table class="gscc-table">
 				<thead>
 					<tr>
-						<th><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_ObjectId')); ?></th>
-						<th><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_TotalClicks')); ?></th>
-						<th><?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_LastClick')); ?></th>
+						<th class="gscc-sortable" data-sort-index="0" data-sort-type="text">
+							<?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_ObjectId')); ?>
+							<span class="gscc-sort-indicator"></span>
+						</th>
+						<th class="gscc-sortable" data-sort-index="1" data-sort-type="number">
+							<?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_TotalClicks')); ?>
+							<span class="gscc-sort-indicator"></span>
+						</th>
+						<th class="gscc-sortable" data-sort-index="2" data-sort-type="number">
+							<?php echo GSCC_esc(i18n_r(GSCC_SLUG . '/lang_Col_LastClick')); ?>
+							<span class="gscc-sort-indicator"></span>
+						</th>
 						<th></th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php foreach ($rows as $row): ?>
 					<tr>
-						<td><?php echo GSCC_esc($row['object_id']); ?></td>
-						<td><?php echo (int)$row['total']; ?></td>
-						<td><?php echo GSCC_esc(date('Y-m-d H:i', (int)$row['last_click'])); ?></td>
+						<td data-sort-value="<?php echo GSCC_esc($row['object_id']); ?>">
+							<?php echo GSCC_esc($row['object_id']); ?>
+						</td>
+
+						<td data-sort-value="<?php echo (int)$row['total']; ?>">
+							<?php echo (int)$row['total']; ?>
+						</td>
+
+						<td data-sort-value="<?php echo (int)$row['last_click']; ?>">
+							<?php echo GSCC_esc(date('Y-m-d H:i', (int)$row['last_click'])); ?>
+						</td>
+
 						<td>
 							<form method="post" action="load.php?id=<?php echo GSCC_SLUG; ?>&tab=links" onsubmit="return confirm('<?php echo esc_js_string(i18n_r(GSCC_SLUG . '/lang_Reset_Confirm')); ?>');">
 								<input type="hidden" name="gscc_nonce" value="<?php echo GSCC_esc($csrfToken); ?>">
@@ -240,6 +258,72 @@ function GSCC_admin_page() {
 				</tbody>
 			</table>
 			<?php endif; ?>
+			
+			<script>
+			(function () {
+				'use strict';
+
+				var table = document.querySelector('.gscc-table');
+				if (!table) return;
+
+				var headers = table.querySelectorAll('th.gscc-sortable');
+
+				headers.forEach(function (header) {
+					header.style.cursor = 'pointer';
+
+					header.addEventListener('click', function () {
+						var index = parseInt(header.getAttribute('data-sort-index'), 10);
+						var type = header.getAttribute('data-sort-type');
+						var tbody = table.querySelector('tbody');
+						var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+
+						// Toggle direction. First click = ascending.
+						var currentDirection = header.getAttribute('data-sort-direction');
+						var direction = currentDirection === 'asc' ? 'desc' : 'asc';
+
+						// Reset sorting state on the other headers.
+						headers.forEach(function (other) {
+							other.removeAttribute('data-sort-direction');
+
+							var indicator = other.querySelector('.gscc-sort-indicator');
+							if (indicator) indicator.textContent = '';
+						});
+
+						header.setAttribute('data-sort-direction', direction);
+
+						var indicator = header.querySelector('.gscc-sort-indicator');
+						if (indicator) {
+							indicator.textContent = direction === 'asc' ? ' ▲' : ' ▼';
+						}
+
+						rows.sort(function (a, b) {
+							var cellA = a.children[index];
+							var cellB = b.children[index];
+
+							var valueA = cellA.getAttribute('data-sort-value') || '';
+							var valueB = cellB.getAttribute('data-sort-value') || '';
+
+							var comparison;
+
+							if (type === 'number') {
+								comparison = Number(valueA) - Number(valueB);
+							} else {
+								comparison = valueA.localeCompare(valueB, undefined, {
+									numeric: true,
+									sensitivity: 'base'
+								});
+							}
+
+							return direction === 'asc' ? comparison : -comparison;
+						});
+
+						rows.forEach(function (row) {
+							tbody.appendChild(row);
+						});
+					});
+				});
+			})();
+			</script>
 
 		<?php elseif ($tab === 'settings'): ?>
 

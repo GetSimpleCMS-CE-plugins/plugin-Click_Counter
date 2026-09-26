@@ -23,6 +23,20 @@
 	border-bottom: 1px solid #eee;
 }
 
+.gscc-table th.gscc-sortable {
+	cursor: pointer;
+	user-select: none;
+}
+
+.gscc-table th.gscc-sortable:hover {
+	text-decoration: underline;
+}
+
+.gscc-sort-indicator {
+	font-size: 0.8em;
+	white-space: nowrap;
+}
+
 .gscc-btn-reset {
 	background: #fff;
 	border: 1px solid #d9534f;
