@@ -3,7 +3,7 @@
 /*
 Plugin Name: GS Click Counter
 Description: Track clicks on any link or button - shortcode, template tag, or a plain data attribute, no login required.
-Version: 1.3
+Version: 1.4
 Author: risingisland
 Author URI: https://ko-fi.com/ericmontgomery
 */
@@ -72,7 +72,7 @@ i18n_merge(GSCC_SLUG) || i18n_merge(GSCC_SLUG, 'en_US');
 register_plugin(
 	GSCC_SLUG,
 	i18n_r(GSCC_SLUG . '/lang_Menu_Title'),
-	'1.3',
+	'1.4',
 	'risingisland',
 	'https://ko-fi.com/ericmontgomery',
 	i18n_r(GSCC_SLUG . '/lang_Description'),
@@ -108,27 +108,15 @@ if (isset($_GET['id']) && $_GET['id'] === GSCC_SLUG) {
 // CSRF HELPERS
 // ─────────────────────────────────────────────────────────────────────────
 
+define('GSCC_NONCE_ACTION', 'gscc_admin_action');
+
 function GSCC_get_csrf_token() {
-	if (session_status() === PHP_SESSION_NONE) {
-		@session_start();
-	}
-	if (empty($_SESSION['gscc_csrf_token'])) {
-		$_SESSION['gscc_csrf_token'] = function_exists('random_bytes') 
-			? bin2hex(random_bytes(32)) 
-			: sha1(uniqid(mt_rand(), true));
-	}
-	return $_SESSION['gscc_csrf_token'];
+	return get_nonce(GSCC_NONCE_ACTION, 'load.php');
 }
 
 function GSCC_verify_csrf_token($token) {
-	if (empty($token)) return false;
-	if (session_status() === PHP_SESSION_NONE) {
-		@session_start();
-	}
-	if (!empty($_SESSION['gscc_csrf_token']) && hash_equals($_SESSION['gscc_csrf_token'], $token)) {
-		return true;
-	}
-	return false;
+	if (empty($token) || !is_string($token)) return false;
+	return check_nonce($token, GSCC_NONCE_ACTION, 'load.php');
 }
 
 // ─────────────────────────────────────────────────────────────────────────
